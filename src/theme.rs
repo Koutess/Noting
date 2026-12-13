@@ -31,7 +31,7 @@ pub fn apply(ctx: &egui::Context, t: &ThemeConfig) {
     v.panel_fill = if t.is_dark {
         egui::Color32::from_rgb(0x18, 0x18, 0x1F)
     } else {
-        egui::Color32::from_rgb(0xFBFB, 0xFC, 0xFE)
+        egui::Color32::from_rgb(0xFB, 0xFC, 0xFE)
     };
     v.window_fill = v.panel_fill;
     v.extreme_bg_color = if t.is_dark {
@@ -53,12 +53,13 @@ pub fn apply(ctx: &egui::Context, t: &ThemeConfig) {
     };
     v.popup_shadow = v.window_shadow;
 
-    v.widgets.noninteractive.corner_radius = 6.into();
-    v.widgets.inactive.corner_radius = 6.into();
-    v.widgets.hovered.corner_radius = 6.into();
-    v.widgets.active.corner_radius = 6.into();
-    v.widgets.open.corner_radius = 6.into();
-    v.window_corner_radius = 10.into();
+    let r6 = egui::Rounding::same(6.0);
+    v.widgets.noninteractive.rounding = r6;
+    v.widgets.inactive.rounding = r6;
+    v.widgets.hovered.rounding = r6;
+    v.widgets.active.rounding = r6;
+    v.widgets.open.rounding = r6;
+    v.window_rounding = egui::Rounding::same(10.0);
 
     ctx.set_visuals(v);
 
@@ -78,7 +79,7 @@ pub fn apply(ctx: &egui::Context, t: &ThemeConfig) {
 
     style.spacing.item_spacing = egui::vec2(7.0, 5.0);
     style.spacing.button_padding = egui::vec2(10.0, 5.0);
-    style.spacing.menu_margin = 6.0.into();
+    style.spacing.menu_margin = egui::Margin::same(6.0);
     style.spacing.indent = 16.0;
     style.spacing.interact_size.y = 24.0;
     style.spacing.scroll.bar_width = 8.0;
