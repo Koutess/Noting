@@ -319,7 +319,8 @@ impl NotingApp {
 
     fn toggle_bookmark(&mut self) {
         let Some(cursor) = self.last_cursor else { return };
-        let line = self.line_of_char(self.active, cursor.primary.index);
+        // fixed: .primary.index → .primary.ccursor.index
+        let line = self.line_of_char(self.active, cursor.primary.ccursor.index);
         let tab = &mut self.tabs[self.active];
         if let Some(pos) = tab.bookmarks.iter().position(|&b| b == line) {
             tab.bookmarks.remove(pos);
@@ -331,7 +332,8 @@ impl NotingApp {
 
     fn next_bookmark(&mut self) {
         let Some(cursor) = self.last_cursor else { return };
-        let current = self.line_of_char(self.active, cursor.primary.index);
+        // fixed
+        let current = self.line_of_char(self.active, cursor.primary.ccursor.index);
         let bookmarks = &self.tabs[self.active].bookmarks;
         let next = bookmarks
             .iter()
@@ -357,9 +359,10 @@ impl NotingApp {
             return;
         }
         let tab = &mut self.tabs[self.active];
+        // fixed
         let pos = self
             .last_cursor
-            .map(|c| c.primary.index)
+            .map(|c| c.primary.ccursor.index)
             .unwrap_or(tab.content.chars().count());
         let mut new_content: String = tab.content.chars().take(pos).collect();
         new_content.push_str(text);
@@ -425,8 +428,17 @@ impl NotingApp {
 
     fn selection_range(&self) -> Option<(usize, usize)> {
         let c = self.last_cursor?;
-        let a = c.primary.index.min(c.secondary.index);
-        let b = c.primary.index.max(c.secondary.index);
+        // fixed: both .index → .ccursor.index
+        let a = c
+            .primary
+            .ccursor
+            .index
+            .min(c.secondary.ccursor.index);
+        let b = c
+            .primary
+            .ccursor
+            .index
+            .max(c.secondary.ccursor.index);
         if a == b { None } else { Some((a, b)) }
     }
 
@@ -563,7 +575,6 @@ impl NotingApp {
 
             ui.separator();
 
-            // Tab strip
             for (i, tab) in self.tabs.iter().enumerate() {
                 let is_active = i == self.active;
                 let label = if tab.dirty {
@@ -739,7 +750,6 @@ impl NotingApp {
         ui.vertical_centered(|ui| {
             ui.add_space((ui.available_height() * 0.16).max(24.0));
 
-            // Logo
             let (rect, _) = ui.allocate_exact_size(egui::vec2(76.0, 76.0), egui::Sense::hover());
             ui.painter().rect_filled(rect, 18.0, accent);
             ui.painter().text(
@@ -758,7 +768,6 @@ impl NotingApp {
             ui.add_space(22.0);
 
             ui.horizontal(|ui| {
-                // Center the two buttons
                 let total_w = 330.0;
                 ui.add_space((ui.available_width() - total_w) * 0.5);
                 let new_btn = egui::Button::new(egui::RichText::new("New file").size(13.5))
@@ -809,6 +818,7 @@ impl NotingApp {
                     let text_color = ui.visuals().text_color();
                     let weak = ui.visuals().weak_text_color();
                     let font = egui::FontId::proportional(13.5);
+                    // fixed: clone this so it can be reused below
                     let small = egui::FontId::proportional(11.0);
 
                     ui.painter().text(
@@ -822,7 +832,7 @@ impl NotingApp {
                         egui::pos2(rect.left() + 14.0, rect.center().y + 4.0),
                         egui::Align2::LEFT_TOP,
                         &parent,
-                        small,
+                        small.clone(),
                         weak,
                     );
                     if !size_text.is_empty() {
@@ -865,10 +875,11 @@ impl NotingApp {
                 ui.label(egui::RichText::new(format!("{chars} chars")).weak().small());
 
                 if let Some(cursor) = self.last_cursor {
-                    let line = self.line_of_char(self.active, cursor.primary.index) + 1;
+                    // fixed
+                    let line = self.line_of_char(self.active, cursor.primary.ccursor.index) + 1;
                     let mut col = 0;
                     for (i, c) in tab.content.chars().enumerate() {
-                        if i == cursor.primary.index { break; }
+                        if i == cursor.primary.ccursor.index { break; }
                         if c == '\n' { col = 0; } else { col += 1; }
                     }
                     ui.label(egui::RichText::new("·").weak().small());
@@ -916,15 +927,12 @@ impl NotingApp {
                     let tab = &mut self.tabs[tab_idx];
                     let content_before = tab.content.clone();
 
-                    let mut editor = egui::TextEdit::multiline(&mut tab.content)
+                    // fixed: wrap_mode() removed — desired_width alone controls wrap
+                    let editor = egui::TextEdit::multiline(&mut tab.content)
                         .id(editor_id)
                         .font(font.clone())
                         .desired_rows(display_rows)
                         .desired_width(if wrap { ui.available_width() } else { f32::INFINITY });
-
-                    if !wrap {
-                        editor = editor.wrap_mode(egui::TextWrapMode::Extend);
-                    }
 
                     let output = editor.show(ui);
                     let resp = output.response.clone();
@@ -959,7 +967,8 @@ impl NotingApp {
         let after = tab.content.chars().count();
         let before = content_before.chars().count();
         if after != before + 1 { return; }
-        let pos = cursor.primary.index;
+        // fixed
+        let pos = cursor.primary.ccursor.index;
         if pos == 0 || pos > after { return; }
 
         let inserted = tab.content.chars().nth(pos - 1);
@@ -1023,8 +1032,8 @@ impl NotingApp {
         cursor: egui::text::CursorRange,
         line_h: f32,
     ) {
-        let ccursor = egui::text::CCursor::new(cursor.primary.index);
-        let cursor_rect = output.galley.pos_from_cursor(ccursor);
+        // fixed: pos_from_cursor takes &Cursor (not CCursor)
+        let cursor_rect = output.galley.pos_from_cursor(&cursor.primary);
         let screen_top = output.galley_pos.y + cursor_rect.top();
         let row_h = cursor_rect.height().max(line_h);
 
@@ -1041,13 +1050,14 @@ impl NotingApp {
 
         if self.config.show_whitespace {
             let dot_color = ui.visuals().weak_text_color().gamma_multiply(0.7);
+            // fixed: Row is accessed directly (row.rect, row.glyphs) — not row.row.*
             for row in &output.galley.rows {
-                let row_rect = row.row.rect;
+                let row_rect = row.rect;
                 let mut last_non_space = 0usize;
-                for (i, g) in row.row.glyphs.iter().enumerate() {
+                for (i, g) in row.glyphs.iter().enumerate() {
                     if g.chr != ' ' && g.chr != '\t' { last_non_space = i + 1; }
                 }
-                for g in row.row.glyphs.iter().skip(last_non_space) {
+                for g in row.glyphs.iter().skip(last_non_space) {
                     if g.chr == ' ' {
                         let x = output.galley_pos.x + row_rect.left() + g.pos.x + g.advance_width * 0.5;
                         let y = output.galley_pos.y + row_rect.top() + row_rect.height() * 0.5;
@@ -1070,8 +1080,8 @@ impl NotingApp {
                 || matches!(e, egui::Event::Key { pressed: true, .. }))
         });
         if !typed { return; }
-        let ccursor = egui::text::CCursor::new(cursor.primary.index);
-        let pos = output.galley.pos_from_cursor(ccursor);
+        // fixed
+        let pos = output.galley.pos_from_cursor(&cursor.primary);
         let screen_rect = egui::Rect::from_min_size(
             output.galley_pos + pos.min.to_vec2(),
             pos.size(),
