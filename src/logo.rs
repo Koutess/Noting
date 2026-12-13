@@ -1,5 +1,3 @@
-pub const SIZE: u32 = 256;
-
 pub fn render(size: u32) -> Vec<u8> {
     let ss = 2;
     let hi = size * ss;
