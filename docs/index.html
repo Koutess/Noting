@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Noting — a tiny offline notepad</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A tiny offline notepad with tabs. Free, open-source, no accounts, no telemetry.">
+<style>
+  :root { --bg:#14141a; --fg:#e8e8ef; --muted:#9494a8; --accent:#6c5ce7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); display:grid; place-items:center; min-height:100vh; padding:2rem; }
+  main { max-width: 560px; text-align: center; }
+  h1 { font-size: 3rem; margin: 0 0 .25rem; letter-spacing: -0.02em; }
+  .tag { color: var(--muted); margin-bottom: 2rem; }
+  .logo { width: 96px; height: 96px; border-radius: 20px; background: var(--accent); display: grid; place-items: center; font-size: 56px; font-weight: 800; color: #fff; margin: 0 auto 1.5rem; }
+  .btn { display: inline-block; padding: .8rem 1.4rem; border-radius: 10px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; margin: .25rem; }
+  .btn.ghost { background: transparent; border: 1px solid var(--muted); color: var(--fg); }
+  .feats { text-align: left; color: var(--muted); margin: 2.5rem 0 1.5rem; padding-left: 1.2rem; }
+  .feats li { margin: .3rem 0; }
+  #ver { color: var(--muted); font-size: .9rem; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">N</div>
+  <h1>Noting</h1>
+  <p class="tag">A tiny offline notepad with tabs.</p>
+  <ul class="feats">
+    <li>Tabs, find &amp; replace, session restore, bookmarks</li>
+    <li>Case transforms, sort lines, dedupe, auto-indent</li>
+    <li>Dark / light / five accent presets</li>
+    <li>No accounts, no telemetry, <strong>no network calls</strong></li>
+  </ul>
+  <a class="btn" href="https://github.com/YOUR-USER/noting/releases/latest">Download for Windows</a>
+  <a class="btn ghost" href="https://github.com/YOUR-USER/noting">View source</a>
+  <p id="ver"></p>
+</main>
+<script>
+fetch("https://api.github.com/repos/YOUR-USER/noting/releases/latest")
+  .then(r => r.json())
+  .then(rel => {
+    if (!rel.tag_name) return;
+    document.getElementById("ver").textContent = `Latest: ${rel.tag_name} · MIT OR Apache-2.0`;
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>
