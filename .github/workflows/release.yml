@@ -44,7 +44,7 @@ jobs:
       - run: cargo build --release --target ${{ matrix.target }}
       - shell: bash
         run: cp "target/${{ matrix.target }}/release/${{ matrix.in }}" "${{ matrix.asset }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.asset }}
           path: ${{ matrix.asset }}
@@ -61,7 +61,7 @@ jobs:
       - run: Move-Item noting-windows.exe noting.exe
       - run: choco install innosetup --no-progress -y
       - run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Noting-Setup.exe
           path: installer/Noting-Setup.exe
