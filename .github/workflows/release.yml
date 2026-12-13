@@ -1,8 +1,11 @@
 name: Release
-
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (e.g. v0.1.0). Must already exist."
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -28,6 +31,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -49,6 +54,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
       - uses: actions/download-artifact@v4
         with: { name: noting-windows.exe }
       - run: Move-Item noting-windows.exe noting.exe
@@ -66,40 +73,10 @@ jobs:
       - uses: actions/download-artifact@v4
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag }}
           files: |
             noting-windows.exe/noting-windows.exe
             noting-linux/noting-linux
             noting-macos/noting-macos
             Noting-Setup.exe/Noting-Setup.exe
           generate_release_notes: true
-
-  scoop:
-    needs: release
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: main }
-      - uses: actions/download-artifact@v4
-        with: { name: noting-windows.exe }
-      - run: |
-          mkdir -p bucket
-          VERSION="${GITHUB_REF_NAME#v}"
-          SHA=$(sha256sum noting-windows.exe | cut -d' ' -f1)
-          cat > bucket/noting.json <<EOF
-          {
-            "version": "$VERSION",
-            "description": "A tiny offline notepad with tabs",
-            "homepage": "https://github.com/${{ github.repository }}",
-            "license": "MIT OR Apache-2.0",
-            "url": "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/noting-windows.exe",
-            "hash": "$SHA",
-            "bin": "noting-windows.exe",
-            "shortcuts": [["noting-windows.exe", "Noting"]]
-          }
-          EOF
-      - run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add bucket/noting.json
-          git diff --cached --quiet || git commit -m "scoop: update to ${{ github.ref_name }}"
-          git push
