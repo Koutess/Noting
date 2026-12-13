@@ -7,7 +7,7 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/YOUR-USER/noting"
 
 [features]
-default = ["bundled-fonts"]
+default = []
 bundled-fonts = []
 
 [dependencies]
